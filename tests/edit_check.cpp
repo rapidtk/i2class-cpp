@@ -35,8 +35,8 @@ static int failures = 0;
 		} \
 	} while (0)
 
-// Every IBM i edit code, in the order the reference tables list them.
-static const char ALL_CODES[] = "1234ABCDJKLMNOPQWYZX";
+// Every supported IBM i edit code, in the order the reference tables list them.
+static const char ALL_CODES[] = "1234ABCDJKLMNOPQYXZ";
 // Only these accept an asterisk fill or floating currency symbol.
 static const char FILLABLE_CODES[] = "1234ABCDJKLMNOPQ";
 
@@ -323,65 +323,47 @@ static void dds_section(RrecordLPT &rcd)
 static czstring FOOTER[] = {
 	"Deviations from the reference, and open questions:",
 	"",
-	"FIXED, having been caught by this report:",
+	"Behaviour here is cross-verified byte for byte against a real IBM i run --",
+	"see legacy/RPGVERIFY4.rpgle and its captured spool output",
+	"legacy/RPGVERIFY4_EXCEPT.txt, replayed by tests/rpgverify4_check.cpp.",
+	"Where the hardware and the reference disagree, the hardware wins.",
 	"",
-	"  a. A '$' in the leftmost position of an edit word is a fixed currency",
-	"     symbol and prints in place. It previously vanished entirely.",
+	"WHERE THE REFERENCE LOOKS WRONG, per the hardware:",
 	"",
-	"  b. EDTCDE(c $) emitted the symbol next to the zero-suppression stop,",
-	"     mid-number, where it displaced the digit grouping: the reference's",
-	"     own SALES example rendered as $1,2345.67- instead of $12,345.67-.",
-	"     The symbol now reserves the leftmost position and is not a digit",
-	"     position, so it cannot shift the commas.",
-	"",
-	"  c. Edit codes N-Q put the minus in front, and the reference shows it",
-	"     against the first significant digit (-.125). It was pinned to the",
-	"     far left instead (-     .125), so it now floats like the currency",
-	"     symbol, falling back to the coded position when the digits fill the",
-	"     field and there is nowhere to float to.",
-	"",
-	"  d. Asterisk protection left the zero-suppression stop showing a '0', so",
-	"     a zero balance edited to ******0 rather than a full field of",
-	"     asterisks as the reference requires.",
-	"",
-	"  e. Codes 1/3/A/C/J/L/N/P showed blanks instead of 0 for a zero balance",
-	"     in a field with no decimals.",
-	"",
-	"WHERE THE REFERENCE LOOKS WRONG:",
-	"",
-	"  f. EDTWRD gives the floating currency example as EDTWRD('    $0. '),",
+	"  a. EDTWRD gives the floating currency example as EDTWRD('    $0. '),",
 	"     which is only 6 digit positions for a 7 digit field. The trailing",
 	"     blank is lost in the text rendering; it has to be '    $0.  '.",
-	"     This report uses the corrected form.",
 	"",
-	"OPEN QUESTIONS, worth confirming against a real system:",
+	"  b. EDTCDE says asterisk fill prints \"a complete field of asterisks for a",
+	"     zero balance field\". It does not: a 6,0 zero under EDTCDE(1 *) edits",
+	"     to '******0', keeping the zero balance the code is defined to show.",
 	"",
-	"  g. EDTCDE(c $) is called a floating symbol, but the only worked example",
-	"     is full width, where floating and fixed are indistinguishable. We",
-	"     reserve the leftmost position, which reproduces that example exactly;",
-	"     a short value therefore renders $     0.05 rather than      $0.05.",
-	"     Which is correct is not documented.",
+	"SETTLED BY THE HARDWARE (previously open):",
 	"",
-	"  h. A hand-written edit word that codes the symbol next to the stop, as",
-	"     the EDTWRD rules describe, has no spare position for it once the",
-	"     value fills every digit position -- '  ,  $0.  ' on 12345.67 has to",
-	"     put the symbol somewhere and there is no room to the left. The",
-	"     reference's own rule that at least one leading zero is suppressed",
-	"     suggests such a word is simply not meant to be used at full width.",
+	"  c. The zero-suppression stop is replaced by its data digit only when that",
+	"     digit is significant. A zero there stays suppressed -- '      0' on a",
+	"     zero value edits to blanks -- while zeros to the RIGHT of the stop do",
+	"     display. A zero balance under an edit code is a separate rule.",
 	"",
-	"  i. A floating minus and a floating currency symbol would want the same",
-	"     position. EDTCDE(N $) therefore leaves the minus at the far left.",
-	"     The reference does not show this combination.",
+	"  d. EDTCDE(c $) floats, but a '$' in the leftmost position of a hand",
+	"     written edit word is fixed. Both are real: EDTCDE(1 $) on a 6,0 zero",
+	"     gives '      $0', while EDTWRD('$    0.  ') on 0.05 gives '$     .05'.",
 	"",
-	"  k. With asterisk protection and a floating minus, the minus leaves its",
-	"     coded position blank rather than filled -- see the N and P rows of the",
-	"     asterisk grid, which read ' ****-.125'. Whether that leading position",
-	"     should be an asterisk is not documented.",
+	"  e. A floating minus sits outside a floating currency symbol:",
+	"     EDTCDE(N $) on -.125 gives '     -$.125'.",
 	"",
-	"  j. Edit codes W and Y build their date pattern from the digit count",
+	"  f. Under asterisk protection the vacated floating-minus position is",
+	"     filled, not blank: '*****-.125'.",
+	"",
+	"  g. A hand written word that codes the symbol next to the stop has no",
+	"     spare position at full width, and the hardware does the same thing we",
+	"     do: '  ,  $0.  ' on 12345.67 gives '$1,2345.67'.",
+	"",
+	"STILL OPEN:",
+	"",
+	"  h. Edit codes W and Y build their date pattern from the digit count",
 	"     alone, so a field whose width is not a date shape gives odd output",
-	"     (see the W and Y rows). The reference does not say what should",
-	"     happen there.",
+	"     (see the W and Y rows). Not probed on hardware yet.",
 	NULL
 };
 
@@ -457,6 +439,13 @@ static void expect_code(SampleId id, char code, czstring documented)
 
 static void check_documented()
 {
+	// Y is the supported date edit code; W is not an IBM i edit code.
+	expect("Y width 3", EDITC(Zoned<3,0>(125), 'Y'), "12/5");
+	expect("Y width 5", EDITC(Zoned<5,0>(12345), 'Y'), "12/34/5");
+	expect("Y width 6", EDITC(Zoned<6,0>(123456), 'Y'), "12/34/56");
+	expect("Y width 7", EDITC(Zoned<7,0>(1234567), 'Y'), "123/45/67");
+	expect("Y width 8", EDITC(Zoned<8,0>(12345678), 'Y'), "12/34/5678");
+
 	// -- EDTCDE output table, row by row -------------------------------------
 	// Codes 1 and 2 insert commas; 3 and 4 do not.
 	expect_code(S_7_2, '1', "12,345.67");
@@ -545,10 +534,11 @@ static void check_documented()
 	expect("SALARY 8,2 EDTCDE(1 *)", salary, "123,456.78");
 
 	// -- Asterisk fill --------------------------------------------------------
-	// "An asterisk is printed for each zero that is suppressed. A complete
-	// field of asterisks is printed for a zero balance field."
+	// The reference says "a complete field of asterisks is printed for a zero
+	// balance field", but a real system shows the zero balance itself: a 6,0
+	// zero under EDTCDE(1 *) edits to "******0", not "*******".
 	std::string starZero = EDITC(Zoned<6,0>(0), '1', '*');
-	CHECK(starZero.find_first_not_of('*') == std::string::npos);
+	expect("asterisk fill on a zero balance", starZero, "******0");
 	std::string starPart = EDITC(Zoned<6,0>(135), '1', '*');
 	// Four asterisks, not three: the comma position sits left of the significant
 	// digits, and the reference says separators there are replaced by an asterisk
@@ -557,20 +547,22 @@ static void check_documented()
 
 	// -- Fixed currency symbol ------------------------------------------------
 	// "If you code a currency symbol in the farthest left position of the edit
-	// word, it is fixed and prints in the same location each time."
+	// word, it is fixed and prints in the same location each time." The zero
+	// suppression stop keeps its own zero suppressed, so a small value shows
+	// ".05" rather than "0.05" -- confirmed on IBM i (F21).
 	expect("fixed $, 12345.67", EDITWRD(Zoned<7,2>(__D("12345.67")), "$    0.  "),
 		"$12345.67");
 	expect("fixed $, 0.05", EDITWRD(Zoned<7,2>(__D("0.05")), "$    0.  "),
-		"$    0.05");
+		"$     .05");
 	expect("fixed $, 0.00", EDITWRD(Zoned<7,2>(__D("0.00")), "$    0.  "),
-		"$    0.00");
+		"$     .00");
 
 	// -- Floating currency symbol ---------------------------------------------
 	// The reference's own worked example, with the missing blank restored.
 	expect("floating $, 12345.67", EDITWRD(Zoned<7,2>(__D("12345.67")), "    $0.  "),
 		"$12345.67");
 	expect("floating $, 0.05", EDITWRD(Zoned<7,2>(__D("0.05")), "    $0.  "),
-		"$0.05");
+		"$.05");
 
 	// Exactly one symbol, wherever it lands.
 	std::string f = EDITWRD(Zoned<7,2>(__D("0.05")), "    $0.  ");

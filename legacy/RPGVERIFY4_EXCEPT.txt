@@ -1,0 +1,79 @@
+    RPGVERIFY4 EDIT CODE /  EDIT WORD PROBE
+     SECTION A: digit grouping, edit code 1, widths 1-9
+            A1 width 1  code 1 >                           5<
+            A2 width 2  code 1 >                          45<
+            A3 width 3  code 1 >                         345<
+            A4 width 4  code 1 >                       2,345<
+            A5 width 5  code 1 >                      12,345<
+            A6 width 6  code 1 >                     123,456<
+            A7 width 7  code 1 >                   1,234,567<
+            A8 width 8  code 1 >                  12,345,678<
+            A9 width 9  code 1 >                 123,456,789<
+     SECTION B: zero balance, 6,0 and 6,2 fields holding zero
+            B1 zero 6,0 code 1 >                           0<
+            B2 zero 6,0 code 2 >                            <
+            B3 zero 6,0 code 3 >                           0<
+            B4 zero 6,0 code 4 >                            <
+            B5 zero 6,0 code A >                         0  <
+            B6 zero 6,0 code B >                            <
+            B7 zero 6,0 code J >                          0 <
+            B8 zero 6,0 code N >                           0<
+            B9 zero 6,2 code 1 >                         .00<
+           B10 zero 6,2 code 2 >                            <
+           B11 zero 6,2 code 3 >                         .00<
+           B12 zero 6,2 code J >                        .00 <
+     SECTION C: sign placement on -.125 (7,3) and -125 (3,0)
+           C1 -.125 7,3 code A >                      .125CR<
+           C2 -.125 7,3 code C >                      .125CR<
+           C3 -.125 7,3 code J >                       .125-<
+           C4 -.125 7,3 code L >                       .125-<
+           C5 -.125 7,3 code N >                       -.125<
+           C6 -.125 7,3 code P >                       -.125<
+            C7 -125 3,0 code A >                       125CR<
+            C8 -125 3,0 code C >                       125CR<
+            C9 -125 3,0 code J >                        125-<
+           C10 -125 3,0 code L >                        125-<
+           C11 -125 3,0 code N >                        -125<
+           C12 -125 3,0 code P >                        -125<
+     SECTION D: asterisk fill and floating currency
+     D1  1 astfill  12345.67  >12,345.67<
+     D2  1 astfill  0 (6,0)   >******0<
+     D3  1 astfill  0 (6,2)   >*****.00<
+     D4  J astfill  -.125     >*****.125-<
+     D5  N astfill  -.125     >*****-.125<
+     D6  1 cursym   12345.67  >$12,345.67<
+     D7  1 cursym   0 (6,0)   >      $0<
+     D8  J cursym   -.125     >     $.125-<
+     D9  N cursym   -.125     >     -$.125<
+     D10 K cursym   -12345.67 >$12,345.67-<
+     D11 1 astfill  123456.78 >123,456.78<
+     SECTION E: DDS examples from EDTCDE
+        E1 PRICE 5,2 EDTCDE(J) >                     123.45-<
+     E2 SALES  7,2 EDTCDE(K $) >$12,345.67-<
+     E3 SALARY 8,2 EDTCDE(1 *) >123,456.78<
+     SECTION F: edit words
+       F1  7,0 1234567 no stop >                     1234567<
+            F2  7,0 35 no stop >                          35<
+      F3  7,0 35 stop at units >                          35<
+       F4  7,0 0 stop at units >                            <
+      F5  7,0 0 stop pre-units >                           0<
+       F6  7,2 12345.67 commas >                   12,345.67<
+           F7  7,2 0.07 commas >                         .07<
+           F8  7,2 0.00 commas >                         .00<
+          F9  7,2 -12345.67 CR >                 12,345.67CR<
+           F10 7,2 12345.67 CR >                 12,345.67  <
+       F11 7,2 -12345.67 minus >                  12,345.67-<
+        F12 7,2 12345.67 minus >                  12,345.67 <
+      F13 7,0 -35 minus nostop >                         35-<
+       F14 7,2 1357.92 astfill >                   *1,357.92<
+          F15 7,2 0.00 astfill >                   ******.00<
+            F16 7,0 35 astfill >                     *****35<
+      F17 7,2 12345.67 float $ >                   $12345.67<
+          F18 7,2 0.05 float $ >                        $.05<
+          F19 7,2 0.00 float $ >                        $.00<
+      F20 7,2 12345.67 fixed $ >                   $12345.67<
+          F21 7,2 0.05 fixed $ >                   $     .05<
+       F22 7,2 12345.67 $comma >                  $1,2345.67<
+          F23 7,0 1234567 amps >                   123 45 67<
+        F24 7,0 1230576 consts >                   123/05/76<
+     === DONE ===

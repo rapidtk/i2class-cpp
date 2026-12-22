@@ -58,9 +58,11 @@ void RrecordPrint::edit(zstring buf, const _ConvertDecimal &n, czstring edtWrd)
 {
 	// Make a pass forwards through the edit word to accumulate information...
 	int wrdI=static_cast<int>(strlen(edtWrd));
+	const int wrdLen=wrdI;
 	char	fillChar=' ';
-	// -1 means "no floating currency symbol"; a '$' in the leftmost position is a
-	// fixed symbol that prints in place, so it deliberately never sets this.
+	// -1 means "no floating currency symbol". A '$' in the leftmost position is
+	// a fixed symbol that prints in place, so the forward pass never sets this
+	// for index 0; see the EDITC exception where the word carries no stop.
 	int currency=-1, decimal=0, precision=0;
 	int lastBlank=-1000; // no blank/zero-suppress position seen yet; keeps wrdI-lastBlank from
 	                      // ever accidentally matching 1 or 2 below if edtWrd has none
@@ -120,11 +122,14 @@ void RrecordPrint::edit(zstring buf, const _ConvertDecimal &n, czstring edtWrd)
 	}
 	int strI=nlen-j;
 	bool currencyPlaced=false;
-	// Edit codes N-Q put the minus in front, and the reference shows it hugging
-	// the first significant digit (-.125, not "-     .125"), so a leading '-'
-	// floats the same way a currency symbol does. With a currency symbol present
-	// both would want the same slot, so there it stays put.
-	bool floatMinus = negative && edtWrd[0]=='-' && currency<0;
+	// A '$' in the leftmost position is normally fixed (EDTWRD), but the words
+	// EDITC generates carry no zero-suppression stop, and there EDTCDE(c $)
+	// floats -- confirmed on a real system, see legacy/RPGVERIFY4_EXCEPT.txt.
+	if (currency<0 && wrdLen>0 && edtWrd[0]=='$' && zeroSuppress>=wrdLen)
+		currency=0;
+	// Edit codes N-Q put the minus in front, and it sits against the first
+	// significant digit (-.125, not "-     .125"), outside any currency symbol.
+	bool floatMinus = negative && edtWrd[0]=='-';
 	bool minusPlaced=false;
 	while (wrdI>0)
 	{
@@ -150,8 +155,7 @@ void RrecordPrint::edit(zstring buf, const _ConvertDecimal &n, czstring edtWrd)
 			{
 				// Placed against the digits below unless they reached this far, in
 				// which case there was nowhere to float to and it belongs here.
-				if (!minusPlaced)
-					buf[wrdI]='-';
+				buf[wrdI] = minusPlaced ? fillChar : '-';
 				break;
 			}
 			if (wrdI-lastBlank==1 || wrdI==0)
@@ -172,11 +176,10 @@ void RrecordPrint::edit(zstring buf, const _ConvertDecimal &n, czstring edtWrd)
 			strI--;
 			if (strI>=0 && (str[strI]!='0' || wrdI<=zeroSuppress))
 				buf[wrdI]=str[strI];
-			// wrdI==zeroSuppress is the '0'/'*' marker itself -- it must always show a
-			// digit (typically '0' for an all-zero value), not fall through to blank.
-			// Asterisk protection is the exception: a zero balance is a full field of
-			// asterisks, so the marker takes the fill instead.
-			else if (wrdI>=zeroSuppress && fillChar!='*')
+			// Only positions strictly right of the stop-zero-suppression character
+			// display their zeros. The marker itself is replaced by its data digit
+			// unless that digit is a zero, in which case it stays suppressed.
+			else if (wrdI>zeroSuppress)
 				buf[wrdI]='0';
 			// Insert floating currency symbol. strI==-1 is the position just left of
 			// the leftmost digit; wrdI==currency is the fallback for when that position
@@ -187,7 +190,10 @@ void RrecordPrint::edit(zstring buf, const _ConvertDecimal &n, czstring edtWrd)
 				buf[wrdI]='$';
 				currencyPlaced=true;
 			}
-			else if (floatMinus && !minusPlaced && strI==-1)
+			// The floating minus sits outside the currency symbol, so it waits for
+			// that to be placed first.
+			else if (floatMinus && !minusPlaced && strI<0
+			      && (currency<0 || currencyPlaced))
 			{
 				buf[wrdI]='-';
 				minusPlaced=true;
@@ -289,18 +295,12 @@ static void editCodeToWord(zstring buf, char edtCde, char fillChar, int nlen, in
 		out+=3;
 		scale-=3;
 	}
-	if (out>digitsStart)
-	{
-		if (fillChar=='*')
-			out[-1]='*';
-		else if (fillChar!=' ')
-			out[-1]='0';
-		else if (precision==0 && strchr("13ACJLNP", edtCde)!=NULL)
-			// Codes that show a zero balance need a stop-zero-suppression
-			// character at the units digit, or an all-zero value edits to
-			// blanks. With decimals the fraction digits already force ".00".
-			out[-1]='0';
-	}
+	// Asterisk protection needs a '*' in the word for edit() to pick up the fill
+	// character; it goes at the units digit of the integer part. No '0' stop is
+	// emitted -- a zero balance is handled by EDITC as its own rule, and a stop
+	// here would wrongly suppress the leading digit of values like .125.
+	if (fillChar=='*' && out>digitsStart)
+		out[-1]='*';
 	if (precision>0)
 	{
 		*out++='.';
@@ -328,6 +328,30 @@ std::string EDITC(const _ConvertDecimal &value, char editCode, char fillChar)
 
 	char editWord[45];
 	editCodeToWord(editWord, editCode, fillChar, nlen, precision);
+
+	// A zero balance under a code that shows one is its own rule, not an edit
+	// word's zero-suppression stop (which suppresses its own zero rather than
+	// showing it): the field is fill characters with "0" -- or "." and the
+	// fraction zeros -- right justified ahead of the status positions.
+	if (value==0 && strchr("13ACJLNP", editCode)!=NULL)
+	{
+		int status=0;
+		if (editCode>='A' && editCode<='D')
+			status=2;                      // "CR"
+		else if (editCode>='J' && editCode<='M')
+			status=1;                      // trailing '-'
+		int width=static_cast<int>(strlen(editWord));
+		std::string body(width-status, fillChar=='*' ? '*' : ' ');
+		std::string tail = precision>0
+			? "." + std::string(precision, '0')
+			: std::string("0");
+		if (fillChar!=' ' && fillChar!='*')
+			tail = std::string(1, fillChar) + tail;
+		if (tail.size() <= body.size())
+			body.replace(body.size()-tail.size(), tail.size(), tail);
+		return body + std::string(status, ' ');
+	}
+
 	return EDITWRD(value, editWord);
 }
 

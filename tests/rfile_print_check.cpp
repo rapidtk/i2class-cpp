@@ -42,10 +42,12 @@ static void checkEditWord(Zoned<5,2> value, const char *edtWrd, const char *expe
 static void test_edit_word()
 {
 	checkEditWord(123.45, "  0.  ", "123.45");
-	// Zero-suppress: leading non-significant zero blanked, the '0' marker itself always shows.
+	// Zero-suppress: the '0' marker takes the data digit when it is significant.
 	checkEditWord(3.45, "  0.  ", "  3.45");
-	// The '0' marker must show a digit even when the whole value is zero -- this was the bug.
-	checkEditWord(0.00, "  0.  ", "  0.00");
+	// The marker is replaced by its data digit *unless that digit is a zero*, so
+	// a zero value leaves the marker suppressed and only the fraction shows.
+	// Confirmed on IBM i -- see F4/F8 in legacy/RPGVERIFY4_EXCEPT.txt.
+	checkEditWord(0.00, "  0.  ", "   .00");
 	// No '-'/"CR" in the edit word -- RPG shows no sign at all, just the magnitude.
 	checkEditWord(-3.45, "  0.  ", "  3.45");
 

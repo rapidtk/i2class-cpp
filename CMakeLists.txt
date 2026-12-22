@@ -177,6 +177,13 @@ target_compile_definitions(edit_check PRIVATE
 	I2CLASS_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 add_test(NAME edit_check COMMAND edit_check)
 
+# Cross-verification against real IBM i output captured from legacy/RPGVERIFY4.rpgle.
+add_executable(rpgverify4_check tests/rpgverify4_check.cpp)
+target_link_libraries(rpgverify4_check PRIVATE i2class)
+target_compile_definitions(rpgverify4_check PRIVATE
+	I2CLASS_LEGACY_DIR="${CMAKE_CURRENT_SOURCE_DIR}/legacy")
+add_test(NAME rpgverify4_check COMMAND rpgverify4_check)
+
 if(ODBC_FOUND)
 	add_executable(rfileodbc_custmast_check tests/rfileodbc_custmast_check.cpp)
 	target_link_libraries(rfileodbc_custmast_check PRIVATE i2class)
@@ -194,3 +201,10 @@ if(ODBC_FOUND)
 		add_dependencies(rfileodbc_custmast_check custmast_db)
 	endif()
 endif()
+
+# Stage 1 cross-language conformance: Fixed, Zoned, and Packed base types.
+add_executable(conformance_types tests/CONFTYPES.CPP)
+target_link_libraries(conformance_types PRIVATE i2class)
+target_compile_definitions(conformance_types PRIVATE
+	I2CLASS_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
+add_test(NAME conformance_types COMMAND conformance_types)

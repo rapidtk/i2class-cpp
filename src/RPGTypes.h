@@ -293,6 +293,12 @@ public:
 		return *this;
 	}
 
+	inline Fixed<sz>& operator = (const std::string &str)
+	{
+		assign(str.c_str(), static_cast<int>(str.size()));
+		return *this;
+	}
+
 	/*
 	// Do assignment from a character
 	Fixed<sz>& operator = (char c)
@@ -661,6 +667,9 @@ public:
 			buf[len]='\0';
 		return buf;
 	}
+
+	std::string toString() const
+		{ return std::string(overlay, sz); }
 
 	// Set the contents to a single character
 	void assign(char c)
@@ -1104,6 +1113,12 @@ public:
 	int toInt() const
 		{ return QXXZTOI((byte_ptr)overlay, sz, precision); }
 
+	std::string toString() const
+	{
+		char buffer[sz + 3];
+		return zonedFormat(buffer, (const_byte_ptr)overlay, sz, precision);
+	}
+
 	// Add/subtract one rather than incrementing toPacked() -- it returns by value, and in
 	// NO_PACKED builds that value is a long double, which cannot be incremented.
 	Zoned<sz,precision> &operator ++ () // increment (prefix)
@@ -1537,6 +1552,7 @@ public:
 	int len() const						{ return sz; }
 	int DigitsOf() const				{ return sz; }
 	int PrecisionOf() const				{ return precision; }
+	std::string toString() const				{ return toZoned().toString(); }
 	std::string editwrd(czstring editWord) const
 	{
 #if defined(NO_PACKED)

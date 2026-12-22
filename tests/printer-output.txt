@@ -1,5 +1,5 @@
                         Sales Register                     Page    1
-Run Date      09/03/26
+Run Date       9/03/26
 
 Item   Description             Qty          Amount          Extended
 ----   --------------------  -----  --------------    --------------

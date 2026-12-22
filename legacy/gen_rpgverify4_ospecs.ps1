@@ -1,8 +1,23 @@
 # Regenerates the O-spec block of RPGVERIFY4.rpgle at exact column positions.
 # RPG IV output spec: 7-29 reserved, 30-43 field name, 44 edit code,
 # 45 blank-after, 46 reserved, 47-51 end position, 52 format, 53+ constant.
+#
+# Mixed-free source is capped at column 80, so the constant/edit-word field
+# (53-80) holds at most 26 characters of text plus its two apostrophes. Going
+# over makes the compiler auto-close the literal and cascade RNF0267 errors.
 
 $path = "$PSScriptRoot\RPGVERIFY4.rpgle"
+
+# Constant field is columns 53-80, so 26 chars would sit exactly on the
+# boundary. Keep a small margin.
+$MAXTEXT = 24
+
+function Lit([string]$text) {
+    if ($text.Length -gt $MAXTEXT) {
+        throw "constant '$text' is $($text.Length) chars, max $MAXTEXT (cols 53-80)"
+    }
+    "'" + $text + "'"
+}
 
 function Rec([string]$name) {
     # 1-5 blank, 6 'O', 7-16 filename, 17 type, 18-29 blank, 30-39 EXCEPT name,
@@ -12,11 +27,11 @@ function Rec([string]$name) {
 function Fld([string]$name, [string]$code, [int]$end, [string]$word) {
     $line = "     O" + (" " * 23) + $name.PadRight(14) + $(if ($code) { $code } else { " " }) `
           + "  " + ([string]$end).PadLeft(5)
-    if ($word) { $line += " '" + $word + "'" }
+    if ($word) { $line += " " + (Lit $word) }
     $line
 }
 function Con([int]$end, [string]$text) {
-    "     O" + (" " * 40) + ([string]$end).PadLeft(5) + " '" + $text + "'"
+    "     O" + (" " * 40) + ([string]$end).PadLeft(5) + " " + (Lit $text)
 }
 
 $L = New-Object System.Collections.Generic.List[string]
@@ -36,7 +51,8 @@ $L.Add("      //OFilename++DF..N01N02N03Excnam++++B++A++Sb+Sa+")
 $L.Add("      //O..............N01N02N03Field+++++++++YB.End++PConstant/editword+++")
 $L.Add("")
 $L.Add((Rec 'HEAD'))
-$L.Add((Con 46 'RPGVERIFY4 EDIT CODE / EDIT WORD PROBE'))
+$L.Add((Con 26 'RPGVERIFY4 EDIT CODE /'))
+$L.Add((Con 43 'EDIT WORD PROBE'))
 $L.Add((Rec 'TEXT'))
 $L.Add((Fld 'prtTxt' '' 125 ''))
 $L.Add("")
@@ -77,7 +93,7 @@ $f = @(
     @('F2  7,0 35 no stop',             'e70s', '       '),
     @('F3  7,0 35 stop at units',       'e70s', '      0'),
     @('F4  7,0 0 stop at units',        'e70z', '      0'),
-    @('F5  7,0 0 stop left of units',   'e70z', '     0 '),
+    @('F5  7,0 0 stop pre-units',      'e70z', '     0 '),
     @('F6  7,2 12345.67 commas',        'e72',  '  ,  0.  '),
     @('F7  7,2 0.07 commas',            'e72t', '  ,  0.  '),
     @('F8  7,2 0.00 commas',            'e72z', '  ,  0.  '),
@@ -85,7 +101,7 @@ $f = @(
     @('F10 7,2 12345.67 CR',            'e72',  '  ,  0.  CR'),
     @('F11 7,2 -12345.67 minus',        'e72n', '  ,  0.  -'),
     @('F12 7,2 12345.67 minus',         'e72',  '  ,  0.  -'),
-    @('F13 7,0 -35 minus no stop',      'e70n', '       -'),
+    @('F13 7,0 -35 minus nostop',     'e70n', '       -'),
     @('F14 7,2 1357.92 astfill',        'e72a', '  ,  *.  '),
     @('F15 7,2 0.00 astfill',           'e72z', '  ,  *.  '),
     @('F16 7,0 35 astfill',             'e70s', '      *'),
@@ -94,9 +110,9 @@ $f = @(
     @('F19 7,2 0.00 float $',           'e72z', '    $0.  '),
     @('F20 7,2 12345.67 fixed $',       'e72',  '$    0.  '),
     @('F21 7,2 0.05 fixed $',           'e72s', '$    0.  '),
-    @('F22 7,2 12345.67 $ with commas', 'e72',  '  ,  $0.  '),
-    @('F23 7,0 1234567 ampersands',     'e70',  '   &  &  '),
-    @('F24 7,0 1230576 constants',      'e70d', '  0/  /  ')
+    @('F22 7,2 12345.67 $comma',      'e72',  '  ,  $0.  '),
+    @('F23 7,0 1234567 amps',         'e70',  '   &  &  '),
+    @('F24 7,0 1230576 consts',       'e70d', '  0/  /  ')
 )
 for ($i = 0; $i -lt $f.Count; $i++) {
     Probe "F$($i+1)" $f[$i][0] $f[$i][1] '' $f[$i][2]
@@ -107,6 +123,14 @@ $src = Get-Content $path
 $cut = ($src | Select-String -SimpleMatch '//*.. 1 ...+' | Select-Object -First 1).LineNumber
 if (-not $cut) { throw "ruler comment not found" }
 $head = $src[0..($cut - 2)]
-Set-Content -Path $path -Value ($head + $L) -Encoding ASCII
+$all = $head + $L
 
-Write-Host "Wrote $($L.Count) O-spec lines"
+$bad = @()
+for ($i = 0; $i -lt $all.Count; $i++) {
+    if ($all[$i].Length -gt 80) { $bad += "line $($i+1) is $($all[$i].Length) cols: $($all[$i])" }
+}
+if ($bad) { $bad | ForEach-Object { Write-Error $_ }; throw "$($bad.Count) line(s) exceed column 80" }
+
+Set-Content -Path $path -Value $all -Encoding ASCII
+
+Write-Host "Wrote $($L.Count) O-spec lines, $($all.Count) total, all <= 80 cols"

@@ -1,0 +1,15 @@
+CONFTYPES BASE TYPES
+A1 Fixed(10) assign ABC >ABC<
+A2 Fixed(5) truncate 1234567 >12345<
+A3 Fixed lengths 10,5
+B1 Zoned(5:0) 12345 >12345<
+B2 Zoned(5:2) 123.45 >123.45<
+B3 Zoned(7:2) -42.00 >-42.00<
+B4 Zoned sizes 5,5,7
+C1 Packed(5:0) 12345 >12345<
+C2 Packed(5:2) 123.45 >123.45<
+C3 Packed sizes 3,3
+D1 Zoned/Packed positive values agree
+D2 Fixed storage is blank padded
+D3 Decimal scale is explicit in declarations
+=== DONE ===

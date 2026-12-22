@@ -1,0 +1,14 @@
+     RPGVERIFY5 W/Y EDIT CODES
+     SECTION A: Y in O-specs by field width
+               Y width 3 (125) >                        12/5<
+             Y width 5 (12345) >                     12/34/5<
+            Y width 6 (123456) >                    12/34/56<
+           Y width 7 (1234567) >                   123/45/67<
+          Y width 8 (12345678) >                  12/34/5678<
+     SECTION B: %EDITC Y by field width
+     Y3 >12/5<
+     Y5 >12/34/5<
+     Y6 >12/34/56<
+     Y7 >123/45/67<
+     Y8 >12/34/5678<
+     === DONE ===

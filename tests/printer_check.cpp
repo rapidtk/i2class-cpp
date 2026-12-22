@@ -137,18 +137,17 @@ static void generate_report(czstring path)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Strip a line down to a comparable form: trailing blanks removed, and the
-// run date masked so the committed baseline does not go stale every day.
+// run date replaced outright so the committed baseline does not go stale.
+// Masking digit-by-digit is not enough -- edit code Y suppresses a leading
+// zero, so the rendered width itself varies with the date.
 static void normalize(char *line)
 {
 	size_t n = std::strlen(line);
 	while (n && (line[n - 1] == '\n' || line[n - 1] == '\r' || line[n - 1] == ' '))
 		line[--n] = '\0';
 
-	if (std::strncmp(line, "Run Date", 8) == 0) {
-		for (size_t i = 0; i < n; ++i)
-			if (line[i] >= '0' && line[i] <= '9')
-				line[i] = '#';
-	}
+	if (std::strncmp(line, "Run Date", 8) == 0)
+		std::strcpy(line, "Run Date <masked>");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -227,8 +226,8 @@ static void test_edit_rendering()
 
 	s = EDITWRD(Zoned<9, 2>(__D("0.00")), wrd);
 	std::fprintf(stderr, "EDITWRD(0.00,    \"%s\") = [%s]\n", wrd, s.c_str());
-	// The '0' zero-suppression stop keeps the leading zero of "0.00".
-	CHECK(s.find("0.00") != std::string::npos);
+	// The stop keeps its own zero suppressed, so only the fraction shows.
+	CHECK(s.find(".00") != std::string::npos);
 
 	// Edit codes used by the detail lines.
 	s = EDITC(Zoned<9, 2>(__D("1234.56")), 'J');
@@ -289,9 +288,11 @@ static void test_currency_edit_word()
 	CHECK(s.find("$23,427.97") != std::string::npos);
 	CHECK(s.find("CR") != std::string::npos);
 
-	// Positive values leave the CR positions blank.
-	s = EDITWRD(Zoned<11, 2>(__D("23427.97")), TOTAL_EDIT_WORD);
-	CHECK(s.find("CR") == std::string::npos);
+	// A zero balance leaves the zero-suppression stop suppressed, so only the
+	// fraction shows -- confirmed on IBM i, see legacy/RPGVERIFY4_EXCEPT.txt.
+	s = EDITWRD(Zoned<11, 2>(__D("0.00")), TOTAL_EDIT_WORD);
+	std::fprintf(stderr, "currency zero = [%s]\n", s.c_str());
+	CHECK(s.find(".00") != std::string::npos);
 
 	// Exactly one symbol, whatever the value.
 	CHECK(s.find('$') == s.rfind('$'));

@@ -12,8 +12,11 @@
       // that spelling of the same editing is unambiguous in free form.
       //
       // Compile: CRTBNDRPG PGM(RPGVERIFY4)
-      //          SRCSTMF('/home/ACLARK/git/i2class-cpp/legacy/RPGVERIFY4.rpgle')
+      //   SRCSTMF('/home/ACLARK/git/i2class-cpp/legacy/RPGVERIFY4.rpgle')
       // Run:     CALL RPGVERIFY4, then WRKSPLF to inspect QSYSPRT.
+      //
+      // Mixed-free source: every line must stay within column 80, and the
+      // O-spec constant field (53-80) holds at most 26 characters.
       // ============================================================
 
        dcl-f qsysprt printer(132);
@@ -33,7 +36,6 @@
 
       // Sections B/C -- the six sample values the EDTCDE table is built on
        dcl-s v72  zoned(7:2) inz(12345.67);
-       dcl-s v70  zoned(7:0) inz(1234567);
        dcl-s v73n zoned(7:3) inz(-0.125);
        dcl-s v30n zoned(3:0) inz(-125);
        dcl-s z62  zoned(6:2) inz(0);
@@ -101,37 +103,50 @@
        except C11;
        except C12;
 
-       prtTxt = 'SECTION D: asterisk fill and floating currency, via %EDITC';
+       prtTxt = 'SECTION D: asterisk fill and floating currency';
        except TEXT;
-       prtTxt = 'D1  1 astfill  12345.67  >' + %editc(v72:'1':*ASTFILL) + '<';
+       prtTxt = 'D1  1 astfill  12345.67  >' +
+                %editc(v72:'1':*ASTFILL) + '<';
        except TEXT;
-       prtTxt = 'D2  1 astfill  0 (6,0)   >' + %editc(z60:'1':*ASTFILL) + '<';
+       prtTxt = 'D2  1 astfill  0 (6,0)   >' +
+                %editc(z60:'1':*ASTFILL) + '<';
        except TEXT;
-       prtTxt = 'D3  1 astfill  0 (6,2)   >' + %editc(z62:'1':*ASTFILL) + '<';
+       prtTxt = 'D3  1 astfill  0 (6,2)   >' +
+                %editc(z62:'1':*ASTFILL) + '<';
        except TEXT;
-       prtTxt = 'D4  J astfill  -.125     >' + %editc(v73n:'J':*ASTFILL) + '<';
+       prtTxt = 'D4  J astfill  -.125     >' +
+                %editc(v73n:'J':*ASTFILL) + '<';
        except TEXT;
-       prtTxt = 'D5  N astfill  -.125     >' + %editc(v73n:'N':*ASTFILL) + '<';
+       prtTxt = 'D5  N astfill  -.125     >' +
+                %editc(v73n:'N':*ASTFILL) + '<';
        except TEXT;
-       prtTxt = 'D6  1 cursym   12345.67  >' + %editc(v72:'1':*CURSYM) + '<';
+       prtTxt = 'D6  1 cursym   12345.67  >' +
+                %editc(v72:'1':*CURSYM) + '<';
        except TEXT;
-       prtTxt = 'D7  1 cursym   0 (6,0)   >' + %editc(z60:'1':*CURSYM) + '<';
+       prtTxt = 'D7  1 cursym   0 (6,0)   >' +
+                %editc(z60:'1':*CURSYM) + '<';
        except TEXT;
-       prtTxt = 'D8  J cursym   -.125     >' + %editc(v73n:'J':*CURSYM) + '<';
+       prtTxt = 'D8  J cursym   -.125     >' +
+                %editc(v73n:'J':*CURSYM) + '<';
        except TEXT;
-       prtTxt = 'D9  N cursym   -.125     >' + %editc(v73n:'N':*CURSYM) + '<';
+       prtTxt = 'D9  N cursym   -.125     >' +
+                %editc(v73n:'N':*CURSYM) + '<';
        except TEXT;
-       prtTxt = 'D10 K cursym   -12345.67 >' + %editc(sales:'K':*CURSYM) + '<';
+       prtTxt = 'D10 K cursym   -12345.67 >' +
+                %editc(sales:'K':*CURSYM) + '<';
        except TEXT;
-       prtTxt = 'D11 1 astfill  123456.78 >' + %editc(salary:'1':*ASTFILL) + '<';
+       prtTxt = 'D11 1 astfill  123456.78 >' +
+                %editc(salary:'1':*ASTFILL) + '<';
        except TEXT;
 
-       prtTxt = 'SECTION E: DDS examples from the EDTCDE reference';
+       prtTxt = 'SECTION E: DDS examples from EDTCDE';
        except TEXT;
        except E1;
-       prtTxt = 'E2 SALES  7,2 EDTCDE(K $) >' + %editc(sales:'K':*CURSYM) + '<';
+       prtTxt = 'E2 SALES  7,2 EDTCDE(K $) >' +
+                %editc(sales:'K':*CURSYM) + '<';
        except TEXT;
-       prtTxt = 'E3 SALARY 8,2 EDTCDE(1 *) >' + %editc(salary:'1':*ASTFILL) + '<';
+       prtTxt = 'E3 SALARY 8,2 EDTCDE(1 *) >' +
+                %editc(salary:'1':*ASTFILL) + '<';
        except TEXT;
 
        prtTxt = 'SECTION F: edit words';
@@ -170,7 +185,8 @@
       //O..............N01N02N03Field+++++++++YB.End++PConstant/editword+++
 
      OQSYSPRT   E            HEAD           1
-     O                                           46 'RPGVERIFY4 EDIT CODE / EDIT WORD PROBE'
+     O                                           26 'RPGVERIFY4 EDIT CODE /'
+     O                                           43 'EDIT WORD PROBE'
      OQSYSPRT   E            TEXT           1
      O                       prtTxt             125
 
@@ -374,7 +390,7 @@
      O                       e70z                60 '      0'
      O                                           61 '<'
      OQSYSPRT   E            F5             1
-     O                                           30 'F5  7,0 0 stop left of units'
+     O                                           30 'F5  7,0 0 stop pre-units'
      O                                           32 '>'
      O                       e70z                60 '     0 '
      O                                           61 '<'
@@ -414,7 +430,7 @@
      O                       e72                 60 '  ,  0.  -'
      O                                           61 '<'
      OQSYSPRT   E            F13            1
-     O                                           30 'F13 7,0 -35 minus no stop'
+     O                                           30 'F13 7,0 -35 minus nostop'
      O                                           32 '>'
      O                       e70n                60 '       -'
      O                                           61 '<'
@@ -459,17 +475,17 @@
      O                       e72s                60 '$    0.  '
      O                                           61 '<'
      OQSYSPRT   E            F22            1
-     O                                           30 'F22 7,2 12345.67 $ with commas'
+     O                                           30 'F22 7,2 12345.67 $comma'
      O                                           32 '>'
      O                       e72                 60 '  ,  $0.  '
      O                                           61 '<'
      OQSYSPRT   E            F23            1
-     O                                           30 'F23 7,0 1234567 ampersands'
+     O                                           30 'F23 7,0 1234567 amps'
      O                                           32 '>'
      O                       e70                 60 '   &  &  '
      O                                           61 '<'
      OQSYSPRT   E            F24            1
-     O                                           30 'F24 7,0 1230576 constants'
+     O                                           30 'F24 7,0 1230576 consts'
      O                                           32 '>'
      O                       e70d                60 '  0/  /  '
      O                                           61 '<'
