@@ -11,7 +11,7 @@ IBM i column is open.
 |---|---|---|
 | `s0_alias_templates.cpp` | The `rpg::` surface built from C++98 using-declarations (`using ::Fixed;`) and `typedef`, checked with `static_assert`/a local `SameType`, as member types and template arguments. (Name kept from the first version, which tried alias templates and failed, see Results.) | compiles, links, prints `S0-1 PASS` |
 | `s0_surface_conftypes.cpp` | `CONFTYPES` written only against `iz::lang::rpg::*` (`RpgSurfaceProbe.h`), including `PrinterFile`/`PrinterRecord` mapped to `RfileOspec`/`RrecordOspec` on IBM i | spool file QSYSPRT equals `tests/CONFTYPES_EXCEPT.txt` line for line |
-| `s0_cpp11_features.cpp` | C++11 feature matrix (v2: 22 default-on blocks such as `auto`, `enum class`, `nullptr`, `constexpr`, raw strings, `>>`, `decltype`, `std::array`/`map`/`to_string`, rvalue refs; plus the run-1 failures behind `TRY_KNOWN_FAIL`) | every compiled block prints `ok`; failures are reported and added to the notes |
+| `s0_cpp11_features.cpp` | C++11 feature matrix: 17 default-on blocks (`auto`, `enum class`, `nullptr`, `constexpr`, `>>`, `decltype`, `std::map`, `explicit operator bool`, `long long`, ...) and 14 known-failing blocks behind `TRY_KNOWN_FAIL` | every default block prints `ok` (no `DEFINE` needed) |
 
 ## IBM i results
 
@@ -25,7 +25,7 @@ The probe and `RpgSurfaceProbe.h` were rewritten around using-declarations and `
 
 **Run 2 (2026-12-28), revised `s0_alias_templates.cpp` (using-declarations + `typedef`, no `__IBMCPP_TR1__`): PASS.** Output: `S0-1 INFO: sizeof(Record)=32` and `S0-1 PASS`. The `CRTPGM` step first failed with "Definition supplied multiple times for symbol `__nw__FUiPv`"; `OPTION(*DUPPROC)` on `CRTPGM` fixes it (known issue, see the toolchain notes and the command below). Note `sizeof(Record)` is 32 on IBM i vs 36 on MSVC: padding/packed-decimal sizes differ, so records that must match file layouts need `#pragma pack(1)` plus `static_assert`ed sizes.
 
-Still pending: nothing from run 3's list, except re-running probe 3 v2 below.
+**Run 5 (2026-12-28), probe 3 v2 compile with `__IBMCPP_TR1__` defined: FAILED, 5 errors, all genuine.** Raw string literals (`CZP0063`), `std::vector<int> v = {1,2,3}` (`CZP0227`, no `initializer_list`), `std::to_string`, `std::array`, `std::move` (`CZP0130` not declared, even with TR1 defined). Without the define, `#include <array>` alone gives `CZP0859` (must define `__IBMCPP_TR1__`). Compiled with no error: `>>`, `decltype`, `std::map`, `std::pair`, `explicit operator bool`, iterator loops, `auto` = iterator, `long long`. **The standard library is pre-C++11.** The probe now puts all five behind `TRY_KNOWN_FAIL` and no longer includes `<array>` by default, so the default build needs no `DEFINE` at all. **Re-run once more as S0FEAT** (no defines, no `BNDSRVPGM`): it should compile and print `ok` for 17 blocks, which verifies run-time behaviour of the passing features.
 
 **Run 4 (2026-12-28), probe 3 (`S0FEAT`, v1): COMPILE FAILED, 14 errors, all genuine ILE C++ limits** (not typos). Failing: P2 range-for, P3 lambda, P6 `override`/`final`, P10 `int x{5}`, P11 alias template, P14 `unique_ptr`, P15 `std::function`, P17 `noexcept`, P20 lambda. No error on P1 `auto`, P4 `enum class`, P5 string/vector, P7 `= default/= delete`, P8 `nullptr`, P9 `constexpr`, P13 variadics, P16 delegating ctors, P19 `static_assert`; P18 (raw strings) was lost in error recovery. Full matrix and the resulting rule for generated code: `docs/notes/compiler-and-toolchain-notes.md`. Probe 3 was rewritten (v2): the known-failing blocks are off by default (`DEFINE('TRY_KNOWN_FAIL')` re-enables them) and new blocks test raw strings, `>>`, `decltype`, `std::array`, `std::map`, `std::to_string`, rvalue refs, `explicit operator bool`, `long long`. **Re-run it as S0FEAT** (no `BNDSRVPGM`, so no `*DUPPROC` needed). It builds clean on MSVC in both modes.
 
@@ -72,10 +72,10 @@ CALL I2CLASS/S0ALIAS
    spool file to a stream file (`CPYSPLF ... TOSTMF`) and diff against `tests/CONFTYPES_EXCEPT.txt`.
    The open mode is passed through to `_Ropen`. **IBM i needs `"wr"` for a printer file; `"w"` fails**
    (found 2026-12-28; the probe now uses `"wr"`).
-3. **Probe 3 (`S0FEAT`, v2).** Compile once as is (known-failing blocks are off). For every default-on block that
-   still fails, add `DEFINE('SKIP_P22')` (one per failing block, space separated) and recompile until it builds;
-   report the failing block numbers and messages. For `p23` (`long long`) also try the `*LONGLONG` option.
-   Optionally compile once more with `DEFINE('TRY_KNOWN_FAIL')` to re-confirm the run-1 failures.
+3. **Probe 3 (`S0FEAT`, v3).** Compile once as is: **no `DEFINE` at all** (known-failing blocks are off, and
+   `<array>`, which needs `__IBMCPP_TR1__`, is no longer included). It should print `ok` for 17 blocks. If a
+   default block fails, add `DEFINE('SKIP_P29')` (one per failing block) and recompile, then report it.
+   `TRY_KNOWN_FAIL` re-enables the 14 blocks known to fail, only if you want to re-confirm them.
 
 ## What to send back
 

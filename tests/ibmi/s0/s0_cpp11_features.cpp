@@ -3,14 +3,18 @@
 //
 // Run 1 (2026-12-28, V7R4M0) showed these FAIL on ILE C++: P2 range-for, P3 lambda, P6 override/final,
 // P10 brace-init of a local (int x{5}), P11 alias template, P14 unique_ptr, P15 std::function,
-// P17 noexcept, P20 lambda. Those blocks are therefore OFF by default (compile them with
-// DEFINE('TRY_KNOWN_FAIL') to re-confirm). Everything else is ON by default.
+// P17 noexcept, P20 lambda. Run 2 (v2) added: P18 raw strings, P10b vector = {..} (no initializer_list),
+// P22 std::to_string, P25 std::array (not in std:: even with __IBMCPP_TR1__), P27 std::move.
+// All of those are OFF by default (compile them with DEFINE('TRY_KNOWN_FAIL') to re-confirm).
+// The standard LIBRARY is pre-C++11 (TR1-era). Everything else is ON by default.
 // If a default-on block fails to compile, bisect with DEFINE('SKIP_P5') etc. and report it.
 #include <cstdio>
 #include <string>
 #include <vector>
 #include <map>
-#include <array>
+#ifdef TRY_KNOWN_FAIL
+#include <array>   // needs -D__IBMCPP_TR1__ on ILE C++ (CZP0859), and still gives no std::array
+#endif
 #include <utility>
 
 // ---- expected to compile (run 1: P1 P4 P5 P7 P8 P9 P13 P16 P19 gave no error; P18 unknown) ----
@@ -52,7 +56,7 @@ struct Deleg { int a, b; Deleg() : Deleg(1, 2) {} Deleg(int x, int y) : a(x), b(
 static int p16() { Deleg d; return (d.a == 1 && d.b == 2) ? 0 : 1; }
 #endif
 
-#ifndef SKIP_P18
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P18)
 static int p18() { const char *s = R"(raw "string" \n)"; return s[0] == 'r' ? 0 : 1; }
 #endif
 
@@ -62,7 +66,7 @@ static int p19() { static_assert(sizeof(char) == 1, "char"); return 0; }
 
 // ---- new in v2 ----
 
-#ifndef SKIP_P10B
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P10B)
 // Brace-init of a container only (the local "int x{5}" form failed in run 1).
 static int p10b() { std::vector<int> v = {1, 2, 3}; return v.size() == 3 ? 0 : 1; }
 #endif
@@ -71,7 +75,7 @@ static int p10b() { std::vector<int> v = {1, 2, 3}; return v.size() == 3 ? 0 : 1
 static int p21() { std::vector<std::vector<int>> vv(2); return vv.size() == 2 ? 0 : 1; }  // ">>" closing
 #endif
 
-#ifndef SKIP_P22
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P22)
 static int p22() { return std::to_string(42) == "42" ? 0 : 1; }
 #endif
 
@@ -84,7 +88,7 @@ static int p23() { long long v = 1LL << 40; return v > 0 ? 0 : 1; }
 static int p24() { int a = 3; decltype(a) b = 4; return (a + b == 7) ? 0 : 1; }
 #endif
 
-#ifndef SKIP_P25
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P25)
 static int p25() { std::array<int, 3> a; a[0] = 1; return a.size() == 3 ? 0 : 1; }
 #endif
 
@@ -92,7 +96,7 @@ static int p25() { std::array<int, 3> a; a[0] = 1; return a.size() == 3 ? 0 : 1;
 static int p26() { std::map<std::string, int> m; m["a"] = 1; return m.size() == 1 ? 0 : 1; }
 #endif
 
-#ifndef SKIP_P27
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P27)
 static std::string make() { return std::string("moved"); }
 static int p27() { std::string s = std::move(make()); std::string t(std::move(s)); return t == "moved" ? 0 : 1; }
 #endif
@@ -159,19 +163,19 @@ int main()
 #ifndef SKIP_P16
 	RUN(p16, "delegating ctor");
 #endif
-#ifndef SKIP_P18
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P18)
 	RUN(p18, "raw string literal");
 #endif
 #ifndef SKIP_P19
 	RUN(p19, "static_assert in func");
 #endif
-#ifndef SKIP_P10B
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P10B)
 	RUN(p10b, "vector = {1,2,3}");
 #endif
 #ifndef SKIP_P21
 	RUN(p21, "'>>' closing angle");
 #endif
-#ifndef SKIP_P22
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P22)
 	RUN(p22, "std::to_string");
 #endif
 #ifndef SKIP_P23
@@ -180,13 +184,13 @@ int main()
 #ifndef SKIP_P24
 	RUN(p24, "decltype");
 #endif
-#ifndef SKIP_P25
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P25)
 	RUN(p25, "std::array");
 #endif
 #ifndef SKIP_P26
 	RUN(p26, "std::map");
 #endif
-#ifndef SKIP_P27
+#if defined(TRY_KNOWN_FAIL) && !defined(SKIP_P27)
 	RUN(p27, "rvalue ref / std::move");
 #endif
 #ifndef SKIP_P28
