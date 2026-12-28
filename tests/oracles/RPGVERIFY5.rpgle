@@ -5,7 +5,8 @@
       // inserted slashes, and trailing blanks are visible in QSYSPRT.
       //
       // Compile: CRTBNDRPG PGM(RPGVERIFY5)
-      //   SRCSTMF('/home/ACLARK/git/i2class-cpp/legacy/RPGVERIFY5.rpgle')
+      //   SRCSTMF('/home/ACLARK/git/i2class-cpp/tests/oracles/
+      //   RPGVERIFY5.rpgle')
       // Run:     CALL RPGVERIFY5, then WRKSPLF to inspect QSYSPRT.
       //
       // Y is a valid simple edit code for 3- to 9-digit date fields. W2 in

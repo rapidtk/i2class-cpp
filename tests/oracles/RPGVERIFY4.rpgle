@@ -12,7 +12,8 @@
       // that spelling of the same editing is unambiguous in free form.
       //
       // Compile: CRTBNDRPG PGM(RPGVERIFY4)
-      //   SRCSTMF('/home/ACLARK/git/i2class-cpp/legacy/RPGVERIFY4.rpgle')
+      //   SRCSTMF('/home/ACLARK/git/i2class-cpp/tests/oracles/
+      //   RPGVERIFY4.rpgle')
       // Run:     CALL RPGVERIFY4, then WRKSPLF to inspect QSYSPRT.
       //
       // Mixed-free source: every line must stay within column 80, and the

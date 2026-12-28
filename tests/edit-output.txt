@@ -134,8 +134,8 @@ Edit word          Field   Value        Displayed as         Note
 Deviations from the reference, and open questions:
 
 Behaviour here is cross-verified byte for byte against a real IBM i run --
-see legacy/RPGVERIFY4.rpgle and its captured spool output
-legacy/RPGVERIFY4_EXCEPT.txt, replayed by tests/rpgverify4_check.cpp.
+see tests/oracles/RPGVERIFY4.rpgle and its captured spool output
+tests/oracles/RPGVERIFY4_EXCEPT.txt, replayed by tests/rpgverify4_check.cpp.
 Where the hardware and the reference disagree, the hardware wins.
 
 WHERE THE REFERENCE LOOKS WRONG, per the hardware:

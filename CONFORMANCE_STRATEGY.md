@@ -30,17 +30,19 @@ smoke, regression, or compatibility tests.
      conformance_records.rpgle
      conformance_records.cpp
      conformance_records-output.txt
-   legacy/
+   tests/oracles/
      RPGVERIFY*.rpgle
      RPGVERIFY*_EXCEPT.txt
+   legacy/
+     old C++ headers and reference material (no tests)
 ```
 
 `tests/` contains valid, runnable cross-language conformance tests.
 
-`legacy/` contains empirical probes, compiler experiments, intentionally
-invalid RPGLE, and captured IBM i compiler/spool listings. A legacy probe may
-become a conformance test after its behavior is understood and its source is
-made valid and portable.
+`tests/oracles/` contains the empirical probes, compiler experiments,
+intentionally invalid RPGLE, and captured IBM i compiler/spool listings. An
+oracle probe may become a conformance test after its behavior is understood and
+its source is made valid and portable. (Moved from `legacy/` in the MEF reorg.)
 
 ## Rules of Engagement
 
@@ -151,8 +153,8 @@ BIF coverage should be required for the first test.
 
 Existing empirical work:
 
-- `legacy/RPGVERIFY4.rpgle` covers edit codes/edit words.
-- `legacy/RPGVERIFY5.rpgle` confirms Y is valid in O-specs and `%EDITC`.
+- `tests/oracles/RPGVERIFY4.rpgle` covers edit codes/edit words.
+- `tests/oracles/RPGVERIFY5.rpgle` confirms Y is valid in O-specs and `%EDITC`.
 - W is not a valid edit code on the tested IBM i RPG compiler.
 
 ### Stage 6: RPG Built-in Functions and Operations

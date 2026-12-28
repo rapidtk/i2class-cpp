@@ -262,8 +262,10 @@ i2class-cpp/
     compat/             # Portable implementations of platform-specific compatibility functions
     file/               # File access classes (record, ODBC, ADO, printer)
   tests/                 # Smoke tests and regression tests for core types
-  parsers/               # Parser tools (historical)
-  legacy/                # Archived components (pre-C++11, old projects)
+    oracles/             # RPGLE probe programs + captured IBM i output (RPGVERIFY*), the conformance oracles
+    ibmi/                # IBM i-only sources (native file smoke test, S0 toolchain probes)
+  parsers/               # Parser tools (historical, superseded by iz2class; see parsers/README.md)
+  legacy/                # Archived components (pre-C++11, old projects, reference headers)
 ```
 
 ## Known Limitations & Future Work

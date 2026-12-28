@@ -4,7 +4,8 @@ project(i2class LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# The stable, portable core (see COMPILATION_STATUS.md) -- parsers/, legacy/, benchmarks/,
+# The stable, portable core (see docs/archive/COMPILATION_STATUS.md in the izclass-mef
+# umbrella for the history) -- parsers/, legacy/, benchmarks/,
 # and the header-only backend stubs (rfile400/rfileodbc/rfileado) are excluded.
 add_library(i2class SHARED
 	src/RPGTypes.cpp
@@ -177,11 +178,11 @@ target_compile_definitions(edit_check PRIVATE
 	I2CLASS_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 add_test(NAME edit_check COMMAND edit_check)
 
-# Cross-verification against real IBM i output captured from legacy/RPGVERIFY4.rpgle.
+# Cross-verification against real IBM i output captured from tests/oracles/RPGVERIFY4.rpgle.
 add_executable(rpgverify4_check tests/rpgverify4_check.cpp)
 target_link_libraries(rpgverify4_check PRIVATE i2class)
 target_compile_definitions(rpgverify4_check PRIVATE
-	I2CLASS_LEGACY_DIR="${CMAKE_CURRENT_SOURCE_DIR}/legacy")
+	I2CLASS_ORACLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/oracles")
 add_test(NAME rpgverify4_check COMMAND rpgverify4_check)
 
 if(ODBC_FOUND)

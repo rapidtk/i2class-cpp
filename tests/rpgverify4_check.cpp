@@ -1,8 +1,8 @@
 // Cross-verification against real IBM i editing behaviour.
 //
-// Emits byte-for-byte the same report as legacy/RPGVERIFY4.rpgle produces on a
+// Emits byte-for-byte the same report as tests/oracles/RPGVERIFY4.rpgle produces on a
 // real system, and diffs against that program's captured spool output in
-// legacy/RPGVERIFY4_EXCEPT.txt. The IBM i output is the oracle here -- any
+// tests/oracles/RPGVERIFY4_EXCEPT.txt. The IBM i output is the oracle here -- any
 // difference is a divergence in this implementation, not a formatting choice.
 //
 // Layout mirrors RPGVERIFY4's O-specs exactly (1-based print columns):
@@ -260,7 +260,7 @@ static bool compare(czstring actual_path, czstring expected_path)
 int main()
 {
 	const char *actual   = "rpgverify4-output.txt";
-	const char *expected = I2CLASS_LEGACY_DIR "/RPGVERIFY4_EXCEPT.txt";
+	const char *expected = I2CLASS_ORACLES_DIR "/RPGVERIFY4_EXCEPT.txt";
 
 	generate(actual);
 	if (!compare(actual, expected))

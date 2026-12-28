@@ -289,7 +289,7 @@ static void test_currency_edit_word()
 	CHECK(s.find("CR") != std::string::npos);
 
 	// A zero balance leaves the zero-suppression stop suppressed, so only the
-	// fraction shows -- confirmed on IBM i, see legacy/RPGVERIFY4_EXCEPT.txt.
+	// fraction shows -- confirmed on IBM i, see tests/oracles/RPGVERIFY4_EXCEPT.txt.
 	s = EDITWRD(Zoned<11, 2>(__D("0.00")), TOTAL_EDIT_WORD);
 	std::fprintf(stderr, "currency zero = [%s]\n", s.c_str());
 	CHECK(s.find(".00") != std::string::npos);

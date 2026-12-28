@@ -46,7 +46,7 @@ static void test_edit_word()
 	checkEditWord(3.45, "  0.  ", "  3.45");
 	// The marker is replaced by its data digit *unless that digit is a zero*, so
 	// a zero value leaves the marker suppressed and only the fraction shows.
-	// Confirmed on IBM i -- see F4/F8 in legacy/RPGVERIFY4_EXCEPT.txt.
+	// Confirmed on IBM i -- see F4/F8 in tests/oracles/RPGVERIFY4_EXCEPT.txt.
 	checkEditWord(0.00, "  0.  ", "   .00");
 	// No '-'/"CR" in the edit word -- RPG shows no sign at all, just the magnitude.
 	checkEditWord(-3.45, "  0.  ", "  3.45");
