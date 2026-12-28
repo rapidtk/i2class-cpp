@@ -23,7 +23,9 @@ IBM i column is open.
 
 The probe and `RpgSurfaceProbe.h` were rewritten around using-declarations and `typedef` (not yet run on IBM i). Details: `docs/notes/compiler-and-toolchain-notes.md` in the umbrella repo.
 
-Runs 2+: _pending_ (re-run probe 1, then probes 2 and 3).
+**Run 2 (2026-12-28), revised `s0_alias_templates.cpp` (using-declarations + `typedef`, no `__IBMCPP_TR1__`): PASS.** Output: `S0-1 INFO: sizeof(Record)=32` and `S0-1 PASS`. The `CRTPGM` step first failed with "Definition supplied multiple times for symbol `__nw__FUiPv`"; `OPTION(*DUPPROC)` on `CRTPGM` fixes it (known issue, see the toolchain notes and the command below). Note `sizeof(Record)` is 32 on IBM i vs 36 on MSVC: padding/packed-decimal sizes differ, so records that must match file layouts need `#pragma pack(1)` plus `static_assert`ed sizes.
+
+Still pending: probes 2 (`S0SURF`, spool diff) and 3 (`S0FEAT`).
 
 ## Windows/MSVC results (2026-12-23 and 2026-12-28, VS 18, x64 Release)
 
@@ -50,7 +52,7 @@ CRTCPPMOD MODULE(I2CLASS/S0ALIAS) SRCSTMF('/home/ACLARK/git/i2class-cpp/tests/ib
                  '/home/ACLARK/git/i2class-cpp/src/file' '/home/ACLARK/git/i2class-cpp/src/file/ibmi'
                  '/home/ACLARK/git/i2class-cpp/tests/ibmi/s0')
           LANGLVL(*EXTENDED0X) OPTION(*EVENTF *SHOWUSR) OUTPUT(*PRINT)
-CRTPGM PGM(I2CLASS/S0ALIAS) MODULE(I2CLASS/S0ALIAS) BNDSRVPGM(I2CLASS/I2CLASS) ACTGRP(*NEW)
+CRTPGM PGM(I2CLASS/S0ALIAS) MODULE(I2CLASS/S0ALIAS) BNDSRVPGM(I2CLASS/I2CLASS) ACTGRP(*NEW) OPTION(*DUPPROC)
 CALL I2CLASS/S0ALIAS
 ```
 
