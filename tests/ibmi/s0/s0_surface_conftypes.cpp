@@ -30,7 +30,7 @@ int main()
 	AS400 as400;
 #ifdef __OS400__
 	rpg::PrinterFile qsysprt(as400, "QSYSPRT", 132);
-	qsysprt.open("w");
+	qsysprt.open("wr");
 #else
 	rpg::PrinterFile qsysprt(as400, "S0-conftypes-output.txt", 132);
 	qsysprt.open("W");

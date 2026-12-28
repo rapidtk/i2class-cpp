@@ -11,7 +11,7 @@ IBM i column is open.
 |---|---|---|
 | `s0_alias_templates.cpp` | The `rpg::` surface built from C++98 using-declarations (`using ::Fixed;`) and `typedef`, checked with `static_assert`/a local `SameType`, as member types and template arguments. (Name kept from the first version, which tried alias templates and failed, see Results.) | compiles, links, prints `S0-1 PASS` |
 | `s0_surface_conftypes.cpp` | `CONFTYPES` written only against `iz::lang::rpg::*` (`RpgSurfaceProbe.h`), including `PrinterFile`/`PrinterRecord` mapped to `RfileOspec`/`RrecordOspec` on IBM i | spool file QSYSPRT equals `tests/CONFTYPES_EXCEPT.txt` line for line |
-| `s0_cpp11_features.cpp` | 19 independent C++11 features the emitter might use (`auto`, range-for, lambdas, `enum class`, `override/final`, `constexpr`, brace init, variadics, `unique_ptr`, `std::function`, delegating ctors, `noexcept`, raw strings, ...) and the known-bad default member initializer as a control (`TRY_P12`) | every compiled block prints `ok` |
+| `s0_cpp11_features.cpp` | C++11 feature matrix (v2: 22 default-on blocks such as `auto`, `enum class`, `nullptr`, `constexpr`, raw strings, `>>`, `decltype`, `std::array`/`map`/`to_string`, rvalue refs; plus the run-1 failures behind `TRY_KNOWN_FAIL`) | every compiled block prints `ok`; failures are reported and added to the notes |
 
 ## IBM i results
 
@@ -25,7 +25,11 @@ The probe and `RpgSurfaceProbe.h` were rewritten around using-declarations and `
 
 **Run 2 (2026-12-28), revised `s0_alias_templates.cpp` (using-declarations + `typedef`, no `__IBMCPP_TR1__`): PASS.** Output: `S0-1 INFO: sizeof(Record)=32` and `S0-1 PASS`. The `CRTPGM` step first failed with "Definition supplied multiple times for symbol `__nw__FUiPv`"; `OPTION(*DUPPROC)` on `CRTPGM` fixes it (known issue, see the toolchain notes and the command below). Note `sizeof(Record)` is 32 on IBM i vs 36 on MSVC: padding/packed-decimal sizes differ, so records that must match file layouts need `#pragma pack(1)` plus `static_assert`ed sizes.
 
-Still pending: probes 2 (`S0SURF`, spool diff) and 3 (`S0FEAT`).
+Still pending: nothing from run 3's list, except re-running probe 3 v2 below.
+
+**Run 4 (2026-12-28), probe 3 (`S0FEAT`, v1): COMPILE FAILED, 14 errors, all genuine ILE C++ limits** (not typos). Failing: P2 range-for, P3 lambda, P6 `override`/`final`, P10 `int x{5}`, P11 alias template, P14 `unique_ptr`, P15 `std::function`, P17 `noexcept`, P20 lambda. No error on P1 `auto`, P4 `enum class`, P5 string/vector, P7 `= default/= delete`, P8 `nullptr`, P9 `constexpr`, P13 variadics, P16 delegating ctors, P19 `static_assert`; P18 (raw strings) was lost in error recovery. Full matrix and the resulting rule for generated code: `docs/notes/compiler-and-toolchain-notes.md`. Probe 3 was rewritten (v2): the known-failing blocks are off by default (`DEFINE('TRY_KNOWN_FAIL')` re-enables them) and new blocks test raw strings, `>>`, `decltype`, `std::array`, `std::map`, `std::to_string`, rvalue refs, `explicit operator bool`, `long long`. **Re-run it as S0FEAT** (no `BNDSRVPGM`, so no `*DUPPROC` needed). It builds clean on MSVC in both modes.
+
+**Run 3 (2026-12-28), probe 2 (`S0SURF`): PASS.** `CONFTYPES` written only against `iz::lang::rpg::*` (using-declarations + `typedef`, `PrinterFile` = `RfileOspec`) compiled, bound and ran on IBM i; the QSYSPRT spool output is **identical, line for line, to `tests/CONFTYPES_EXCEPT.txt`** (15 lines, no trailing-blank differences). The only source change needed was the open mode: IBM i requires `"wr"` for a printer file (`"w"` fails), so the surface must hide open modes (docs/runtime-strategy.md section 3).
 
 ## Windows/MSVC results (2026-12-23 and 2026-12-28, VS 18, x64 Release)
 
@@ -66,11 +70,12 @@ CALL I2CLASS/S0ALIAS
 2. **Probe 2 (`S0SURF`).** Before the call: `OVRPRTF FILE(QSYSPRT) ...` is *not* needed;
    `RfileOspec::open` issues its own `OVRPRTF` via `QCMDEXC`. After the call: `WRKSPLF`, copy the
    spool file to a stream file (`CPYSPLF ... TOSTMF`) and diff against `tests/CONFTYPES_EXCEPT.txt`.
-   The open mode is passed through to `_Ropen`; the probe uses `"w"`. If it errors, try `"wr"` and report
-   which works.
-3. **Probe 3 (`S0FEAT`).** Compile once as is. For every block that fails, add `DEFINE('SKIP_P7')` (one per
-   failing block, space separated) and recompile until it builds; report the failing block numbers and
-   messages. Optionally compile once more with `DEFINE('TRY_P12')` and confirm it fails (control).
+   The open mode is passed through to `_Ropen`. **IBM i needs `"wr"` for a printer file; `"w"` fails**
+   (found 2026-12-28; the probe now uses `"wr"`).
+3. **Probe 3 (`S0FEAT`, v2).** Compile once as is (known-failing blocks are off). For every default-on block that
+   still fails, add `DEFINE('SKIP_P22')` (one per failing block, space separated) and recompile until it builds;
+   report the failing block numbers and messages. For `p23` (`long long`) also try the `*LONGLONG` option.
+   Optionally compile once more with `DEFINE('TRY_KNOWN_FAIL')` to re-confirm the run-1 failures.
 
 ## What to send back
 
