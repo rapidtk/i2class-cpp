@@ -9,11 +9,23 @@ IBM i column is open.
 
 | File | Tests | Pass criterion |
 |---|---|---|
-| `s0_alias_templates.cpp` | C++11 alias templates (`template<int N> using Fixed = ::Fixed<N>;`), `std::is_same`/`static_assert` on them, aliases as members and template arguments | compiles, links, prints `S0-1 PASS` |
+| `s0_alias_templates.cpp` | The `rpg::` surface built from C++98 using-declarations (`using ::Fixed;`) and `typedef`, checked with `static_assert`/a local `SameType`, as member types and template arguments. (Name kept from the first version, which tried alias templates and failed, see Results.) | compiles, links, prints `S0-1 PASS` |
 | `s0_surface_conftypes.cpp` | `CONFTYPES` written only against `iz::lang::rpg::*` (`RpgSurfaceProbe.h`), including `PrinterFile`/`PrinterRecord` mapped to `RfileOspec`/`RrecordOspec` on IBM i | spool file QSYSPRT equals `tests/CONFTYPES_EXCEPT.txt` line for line |
 | `s0_cpp11_features.cpp` | 19 independent C++11 features the emitter might use (`auto`, range-for, lambdas, `enum class`, `override/final`, `constexpr`, brace init, variadics, `unique_ptr`, `std::function`, delegating ctors, `noexcept`, raw strings, ...) and the known-bad default member initializer as a control (`TRY_P12`) | every compiled block prints `ok` |
 
-## Windows/MSVC results (2026-12-23, VS 18, x64 Release)
+## IBM i results
+
+**Run 1 (2026-12-28, 5770WDS V7R4M0, `*EXTENDED0X`, `DEFINE(__IBMCPP_TR1__)`) of the first `s0_alias_templates.cpp`: FAIL, as a compiler limitation, not a probe typo.**
+
+- `using X = T;` is rejected, **even non-template** (`using Indicator = ::Indicator;` gives `CZP0064 ";" was expected but "=" was found`). Alias templates are therefore impossible; everything that named `rpg::Fixed` then failed (`CZP0130`).
+- `std::is_same` is not declared, even with `<type_traits>` included and `__IBMCPP_TR1__` defined (TR1-style header). The probe no longer uses `<type_traits>`.
+- No error was reported inside `i2class-cpp`'s own headers.
+
+The probe and `RpgSurfaceProbe.h` were rewritten around using-declarations and `typedef` (not yet run on IBM i). Details: `docs/notes/compiler-and-toolchain-notes.md` in the umbrella repo.
+
+Runs 2+: _pending_ (re-run probe 1, then probes 2 and 3).
+
+## Windows/MSVC results (2026-12-23 and 2026-12-28, VS 18, x64 Release)
 
 All probes build and pass; `s0_surface_conftypes` output is byte-identical to `CONFTYPES_EXCEPT.txt`
 (15 lines). The features probe passes all 19 blocks; P12 also compiles on MSVC (it is *expected* to
@@ -44,12 +56,11 @@ CALL I2CLASS/S0ALIAS
 
 (Same shape as the demo program in `Rules.mk`.) `S0FEAT` needs no service program: omit `BNDSRVPGM`.
 
-1. **Probe 1 (`S0ALIAS`).** If the compile fails, note the message (CZP code and line). Fallback to try
-   next, in this order: (a) drop only the `static_assert(std::is_same...)` lines (the type_traits header
-   may be the problem, not alias templates); (b) replace the aliases in `RpgSurfaceProbe.h` with thin
-   classes, e.g. `template <int N> struct Fixed : ::Fixed<N> { using ::Fixed<N>::operator=; ... }`
-   (record how much of the interface needs re-exporting); (c) macros (`#define RPG_FIXED(n) ::Fixed<n>`),
-   which the generator can also emit.
+1. **Probe 1 (`S0ALIAS`).** Compile without `DEFINE(__IBMCPP_TR1__)` (not needed any more). If it fails, note
+   the message (CZP code and line). Remaining fallbacks, in order: (a) drop the `static_assert(SameType...)`
+   lines to see whether only those fail; (b) if the using-declaration of a class template is rejected,
+   thin derived classes (record how much of the interface must be re-exported); (c) macros
+   (`#define RPG_FIXED(n) ::Fixed<n>`), which the generator can emit.
 2. **Probe 2 (`S0SURF`).** Before the call: `OVRPRTF FILE(QSYSPRT) ...` is *not* needed;
    `RfileOspec::open` issues its own `OVRPRTF` via `QCMDEXC`. After the call: `WRKSPLF`, copy the
    spool file to a stream file (`CPYSPLF ... TOSTMF`) and diff against `tests/CONFTYPES_EXCEPT.txt`.
@@ -70,7 +81,7 @@ CALL I2CLASS/S0ALIAS
 
 | Outcome | Decision |
 |---|---|
-| Probe 1 passes | Surface v0 (`src/lang/RpgSurface.h`) uses alias templates, as in `RpgSurfaceProbe.h`. |
+| Probe 1 passes | Surface v0 (`src/lang/RpgSurface.h`) uses using-declarations + `typedef`, as in `RpgSurfaceProbe.h`. |
 | Probe 1 fails | Surface uses the fallback that works (thin classes or macros); the emitter gets a type-mapping table for it. |
 | Probe 3 failures | Those constructs are added to `docs/notes/compiler-and-toolchain-notes.md` and the back end's "forbidden constructs" list (emitted code must avoid them). |
 | Probe 2 differs | The printer-device mapping in the surface needs work (`RfileOspec`/`RrecordOspec` vs `RfileLPT`); record the difference as a runtime bug. |

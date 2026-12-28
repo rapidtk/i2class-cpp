@@ -3,8 +3,12 @@
 
 // S0 prototype of the iz::lang::rpg runtime surface (docs/runtime-strategy.md section 3).
 // Generated code includes ONLY this header and names ONLY iz::lang::rpg::*.
-// This probe uses C++11 alias templates; if ILE C++ rejects them, the fallback in the
-// README (derived classes / macros) is evaluated next.
+//
+// S0 finding (2026-12-28, ILE C++ 5770WDS V7R4M0, LANGLVL(*EXTENDED0X)): alias declarations
+// ("using X = T;", with or without template parameters) are NOT supported -- CZP0064 on the "=".
+// The surface therefore uses C++98 using-declarations, which name a class template directly,
+// and typedef for plain types. izlib later swaps the right-hand sides, e.g.
+//     using iz::core::datatype::text::Fixed;
 
 #include "i2class.h"
 
@@ -12,15 +16,15 @@ namespace iz {
 namespace lang {
 namespace rpg {
 
-template <int N> using Fixed = ::Fixed<N>;
-template <int D, int S> using Zoned = ::Zoned<D, S>;
-template <int D, int S> using Packed = ::Packed<D, S>;
-using Indicator = ::Indicator;
+using ::Fixed;
+using ::Zoned;
+using ::Packed;
+using ::Indicator;
 
 // On IBM i i2class.h maps these to RfileOspec/RrecordOspec (native printer file);
 // elsewhere to the local-text-file stand-in RfileLPT/RrecordLPT.
-using PrinterFile = RFILE_PRINT;
-using PrinterRecord = RRECORD_PRINT;
+typedef RFILE_PRINT PrinterFile;
+typedef RRECORD_PRINT PrinterRecord;
 
 } // namespace rpg
 } // namespace lang
