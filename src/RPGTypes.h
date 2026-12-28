@@ -977,7 +977,10 @@ void zonedFromChar(byte_ptr zptr, int digits, int fraction, czstring str);
 /// caller-supplied buffer, which must hold at least digits+3 bytes (sign, decimal
 /// point, null). Leading zeros are suppressed. Unlike zonedToChar() there is no
 /// shared static buffer, so this is safe to call from anywhere.
-zstring zonedFormat(zstring buf, const_byte_ptr zptr, int digits, int fraction);
+/// @param leadingZero true (default) keeps one leading 0 for fractions, 
+/// false strips leading 0 (like RPG's %CHAR function - 
+/// ".05", "-.99999", ".00"; "0" by itself only when there are no fractional digits)
+zstring zonedFormat(zstring buf, const_byte_ptr zptr, int digits, int fraction, bool leadingZero = true);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Decimal literals -- __D()/__Z()
@@ -1116,7 +1119,7 @@ public:
 	std::string toString() const
 	{
 		char buffer[sz + 3];
-		return zonedFormat(buffer, (const_byte_ptr)overlay, sz, precision);
+		return zonedFormat(buffer, (const_byte_ptr)overlay, sz, precision, false); // %CHAR style
 	}
 
 	// Add/subtract one rather than incrementing toPacked() -- it returns by value, and in

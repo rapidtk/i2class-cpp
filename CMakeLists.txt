@@ -185,6 +185,13 @@ target_compile_definitions(rpgverify4_check PRIVATE
 	I2CLASS_ORACLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/oracles")
 add_test(NAME rpgverify4_check COMMAND rpgverify4_check)
 
+# toString() text against IBM i %CHAR (tests/oracles/RPGVERIFY6_EXCEPT.txt, RPGVERIFY7_EXCEPT.txt).
+add_executable(char_format_check tests/char_format_check.cpp)
+target_link_libraries(char_format_check PRIVATE i2class)
+target_compile_definitions(char_format_check PRIVATE
+	I2CLASS_ORACLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/oracles")
+add_test(NAME char_format_check COMMAND char_format_check)
+
 if(ODBC_FOUND)
 	add_executable(rfileodbc_custmast_check tests/rfileodbc_custmast_check.cpp)
 	target_link_libraries(rfileodbc_custmast_check PRIVATE i2class)

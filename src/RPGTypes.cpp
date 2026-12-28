@@ -386,27 +386,32 @@ zstring zonedToChar(const_byte_ptr zptr, int digits, int fraction)
 /// @param zptr pointer to the first byte of the zoned field
 /// @param digits total number of digits (precision)
 /// @param fraction number of digits after the implied decimal point
+/// @param leadingZero true (default): always keep one integer digit ("0.05"). false: RPG %CHAR
+/// style, the zero before the decimal point is dropped when there are fractional digits (".05",
+/// "-.99999", ".00"); a zero with no fractional digits is still "0". Verified against IBM i,
+/// tests/oracles/RPGVERIFY6.rpgle.
 /// @return buf
-zstring zonedFormat(zstring buf, const_byte_ptr zptr, int digits, int fraction)
+zstring zonedFormat(zstring buf, const_byte_ptr zptr, int digits, int fraction, bool leadingZero)
 {
 	bool negative = (isdigit(zptr[digits-1]) == 0);
 	int intLen = digits - fraction;
 
-	// Suppress leading zeros, but always leave at least one integer digit
+	// Suppress leading zeros; keep one integer digit only if leadingZero
+	int keep = leadingZero ? 1 : 0;
 	int start = 0;
-	while (start < intLen-1 && zptr[start]=='0')
+	while (start < intLen-keep && zptr[start]=='0')
 		start++;
 
 	char *out = buf;
 	if (negative)
 		*out++ = '-';
-	if (intLen <= 0)
-		*out++ = '0'; // e.g. Zoned<2,2>: no integer digits are stored at all
-	else
+	if (start < intLen)
 	{
 		memcpy(out, zptr+start, intLen-start);
 		out += intLen-start;
 	}
+	else if (leadingZero || fraction == 0)
+		*out++ = '0'; // e.g. Zoned<2,2> stores no integer digits at all
 	if (fraction > 0)
 	{
 		*out++ = '.';

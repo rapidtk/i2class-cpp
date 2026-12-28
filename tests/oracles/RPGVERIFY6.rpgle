@@ -37,7 +37,7 @@
        dcl-s z72z zoned(7:2) inz(0);
        dcl-s z72c zoned(7:2) inz(-42.00);
        dcl-s z55n zoned(5:5) inz(-0.99999);
-       dcl-s z55z zoned(5:5) inz(0);
+       dcl-s z55z zoned(5:5) inz(0.0);
 
       // packed
        dcl-s p50n packed(5:0) inz(-99999);
